@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+.snowflake-cursor-trail {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowflake-cursor-trail__flake {
+  position: absolute;
+  color: white;
+  line-height: 1;
+  text-shadow: 0 0 6px rgb(100 116 139 / 70%);
+  transform: translate(-50%, -50%);
+  animation: cursor-snowflake-drift 900ms ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes cursor-snowflake-drift {
+  from { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(calc(-50% + var(--trail-drift-x)), calc(-50% + var(--trail-drift-y))) scale(0.35) rotate(110deg); }
+}
+
+.snow-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snow-overlay[data-paused="true"] .snowflake {
+  animation-play-state: paused;
+}
+
+.snowflake {
+  position: absolute;
+  top: -1.5rem;
+  color: rgb(255 255 255 / 88%);
+  text-shadow: 0 0 5px rgb(130 150 170 / 35%);
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes snow-fall {
+  from { transform: translate3d(0, -2vh, 0) rotate(0deg); }
+  to { transform: translate3d(var(--snow-drift), 105vh, 0) rotate(360deg); }
+}
+
+.snow-toggle {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 45;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 9999px;
+  background: rgb(31 41 55 / 82%);
+  padding: 0.55rem 0.9rem;
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgb(15 23 42 / 18%);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.snow-toggle:hover {
+  background: rgb(31 41 55 / 96%);
+  transform: translateY(-1px);
+}
+
+.snow-toggle:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake-cursor-trail {
+    display: none;
+  }
+
+  .snowflake {
+    animation: none;
+  }
+
+  .snow-toggle {
+    transition: none;
+  }
+}
