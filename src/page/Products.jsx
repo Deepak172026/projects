@@ -17,7 +17,7 @@ const Products = () => {
   }, [])
 
   const filteredProducts = products
-    .filter((product) => product.name.toLowerCase().includes(search.toLowerCase()))
+    .filter((product) => `${product.name} ${product.description} ${product.category}`.toLowerCase().includes(search.trim().toLowerCase()))
     .filter((product) => category === 'All' || product.category === category)
     .sort((a, b) => {
       if (sort === 'low') return a.price - b.price
@@ -83,6 +83,7 @@ const Products = () => {
               <button
                 key={item}
                 onClick={() => setCategory(item)}
+                aria-pressed={category === item}
                 className={`rounded-full px-5 py-2 text-sm font-bold transition ${
                   category === item
                     ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white shadow-md shadow-orange-200'
@@ -109,7 +110,7 @@ const Products = () => {
           </label>
         </div>
 
-        {!loading && <p className="mb-6 text-sm text-gray-500">
+        {!loading && <p className="mb-6 text-sm text-gray-500" role="status" aria-live="polite">
           Showing <span className="font-bold text-gray-900">{filteredProducts.length}</span>{' '}
           {filteredProducts.length === 1 ? 'product' : 'products'}
         </p>}

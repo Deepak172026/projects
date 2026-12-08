@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import banner from '../assets/images/banner.png'
 import ProductCard from '../components/ProductCard'
@@ -29,6 +30,8 @@ const testimonials = [
 ]
 
 const Home = () => {
+  const [newsletterMessage, setNewsletterMessage] = useState('')
+
   return (
     <section className="w-full bg-gray-50">
       {/* Hero banner */}
@@ -151,11 +154,17 @@ const Home = () => {
           <h2 className="text-2xl md:text-3xl font-bold">Join the ShopEase Newsletter</h2>
           <p className="text-gray-400 mt-2">Get exclusive offers and new arrivals straight to your inbox.</p>
           <form
-            onSubmit={(e) => e.preventDefault()}
+            onSubmit={(e) => {
+              e.preventDefault()
+              setNewsletterMessage('Newsletter sign-up is not connected in this demo yet.')
+            }}
             className="mt-6 flex flex-col sm:flex-row gap-3 max-w-lg mx-auto"
           >
             <input
               type="email"
+              required
+              aria-label="Email address for newsletter"
+              autoComplete="email"
               placeholder="Enter your email"
               className="flex-1 px-4 py-3 rounded-lg text-gray-800 outline-none focus:ring-2 focus:ring-orange-500"
             />
@@ -166,6 +175,7 @@ const Home = () => {
               Subscribe
             </button>
           </form>
+          {newsletterMessage && <p role="status" className="mt-4 text-sm text-gray-300">{newsletterMessage}</p>}
         </div>
       </div>
     </section>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
@@ -32,6 +32,14 @@ const Navbar = () => {
   const { items } = useWishlist()
   const { user, logout } = useAuth()
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return undefined
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [open])
 
   const links = [
     { to: '/', label: 'Home', end: true },
@@ -123,8 +131,9 @@ const Navbar = () => {
         {/* Mobile toggle */}
         <button
           onClick={() => setOpen((value) => !value)}
-          aria-label="Toggle menu"
+          aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
           aria-expanded={open}
+          aria-controls="mobile-navigation"
           className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-2xl transition hover:bg-white/25 md:hidden"
         >
           {open ? '✕' : '☰'}
@@ -133,7 +142,7 @@ const Navbar = () => {
 
       {/* Mobile menu */}
       {open && (
-        <div className="border-t border-white/20 bg-orange-600/95 px-4 pb-5 pt-3 md:hidden">
+        <div id="mobile-navigation" className="border-t border-white/20 bg-orange-600/95 px-4 pb-5 pt-3 md:hidden">
           <div className="flex flex-col gap-1">
             {links.map((link) => (
               <NavLink key={link.to} to={link.to} end={link.end} onClick={closeMenu} className={linkClass}>
