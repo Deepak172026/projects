@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import ProductCard from '../components/ProductCard'
+import { ProductSkeleton } from '../components/Loading'
 import products from '../Data/Products'
 
 const categories = ['All', ...new Set(products.map((product) => product.category))]
@@ -8,6 +9,12 @@ const Products = () => {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
   const [sort, setSort] = useState('default')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLoading(false), 450)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   const filteredProducts = products
     .filter((product) => product.name.toLowerCase().includes(search.toLowerCase()))
@@ -102,19 +109,21 @@ const Products = () => {
           </label>
         </div>
 
-        <p className="mb-6 text-sm text-gray-500">
+        {!loading && <p className="mb-6 text-sm text-gray-500">
           Showing <span className="font-bold text-gray-900">{filteredProducts.length}</span>{' '}
           {filteredProducts.length === 1 ? 'product' : 'products'}
-        </p>
+        </p>}
 
         {/* Products */}
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredProducts.map((product) => (
+          {loading
+            ? Array.from({ length: 8 }, (_, index) => <ProductSkeleton key={index} />)
+            : filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
 
-        {filteredProducts.length === 0 && (
+        {!loading && filteredProducts.length === 0 && (
           <div className="mx-auto mt-6 max-w-md rounded-3xl border border-orange-100 bg-white p-10 text-center shadow-sm">
             <div className="text-5xl">🛍️</div>
             <p className="mt-4 text-xl font-extrabold text-gray-900">No products found!</p>

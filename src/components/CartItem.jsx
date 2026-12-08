@@ -1,4 +1,5 @@
 import { useCart } from '../context/CartContext'
+import SkeletonImage from './SkeletonImage'
 
 const formatINR = (amount) => new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -11,7 +12,7 @@ const CartItem = ({ item }) => {
 
   return (
     <article className="flex flex-col gap-4 border-b border-gray-100 py-5 sm:flex-row sm:items-center">
-      <img src={item.image} alt={item.name} className="h-24 w-24 rounded-lg object-cover" />
+      <SkeletonImage src={item.image} alt={item.name} containerClassName="h-24 w-24 shrink-0 rounded-lg" className="h-full w-full object-cover" />
       <div className="min-w-0 flex-1">
         <p className="text-sm text-teal-700">{item.category}</p>
         <h3 className="mt-1 font-semibold text-gray-900">{item.name}</h3>

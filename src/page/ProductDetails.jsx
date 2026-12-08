@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import products from '../Data/Products'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import { useToast } from '../context/ToastContext'
+import { ProductDetailsSkeleton, Spinner } from '../components/Loading'
+import { calculateEstimatedDelivery, formatShopDate } from '../utils/orderDates'
+import SkeletonImage from '../components/SkeletonImage'
 
 const perks = [
   { icon: '🚚', title: 'Free Delivery', text: 'On orders above ₹999' },
@@ -18,7 +21,22 @@ const ProductDetails = () => {
   const { toggleWishlist, isSaved } = useWishlist()
   const { showToast } = useToast()
   const [quantity, setQuantity] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [busyAction, setBusyAction] = useState('')
+  const [pincode, setPincode] = useState(() => {
+    try { return localStorage.getItem('shopease-last-pincode') || '' } catch { return '' }
+  })
+  const [deliveryResult, setDeliveryResult] = useState(false)
+  const [pincodeError, setPincodeError] = useState('')
   const product = products.find((item) => item.id === Number(id))
+
+  useEffect(() => {
+    setLoading(true)
+    const timer = window.setTimeout(() => setLoading(false), 350)
+    return () => window.clearTimeout(timer)
+  }, [id])
+
+  if (product && loading) return <ProductDetailsSkeleton />
 
   if (!product)
     return (
@@ -40,15 +58,34 @@ const ProductDetails = () => {
   const saved = isSaved(product.id)
 
   const addAndOpenCart = () => {
-    addToCart(product, quantity)
-    showToast('Added to cart')
-    navigate('/cart')
+    setBusyAction('cart')
+    window.setTimeout(() => {
+      addToCart(product, quantity)
+      showToast('Added to cart')
+      navigate('/cart')
+    }, 400)
   }
 
   const buyNow = () => {
-    addToCart(product, quantity)
-    showToast('Added to cart')
-    navigate('/checkout')
+    setBusyAction('checkout')
+    window.setTimeout(() => {
+      addToCart(product, quantity)
+      showToast('Added to cart')
+      navigate('/checkout')
+    }, 400)
+  }
+
+  const checkDelivery = (event) => {
+    event.preventDefault()
+    if (!/^\d{6}$/.test(pincode.trim())) {
+      setPincodeError('Enter a valid 6-digit pincode.')
+      setDeliveryResult(false)
+      showToast('Enter a valid 6-digit pincode.', 'error')
+      return
+    }
+    try { localStorage.setItem('shopease-last-pincode', pincode.trim()) } catch { /* Storage is optional. */ }
+    setPincodeError('')
+    setDeliveryResult(true)
   }
 
   return (
@@ -66,10 +103,11 @@ const ProductDetails = () => {
         <div className="grid gap-10 rounded-3xl border border-orange-100 bg-white p-5 shadow-lg shadow-orange-100 md:grid-cols-2 md:p-8">
           {/* Image */}
           <div className="relative overflow-hidden rounded-2xl bg-orange-50">
-            <img
+            <SkeletonImage
               src={product.image}
               alt={product.name}
-              className="h-80 w-full object-cover md:h-full md:min-h-[28rem]"
+              containerClassName="h-80 w-full md:h-full md:min-h-[28rem]"
+              className="h-full w-full object-cover"
             />
             <span className="absolute left-4 top-4 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-white shadow">
               {product.category}
@@ -105,6 +143,28 @@ const ProductDetails = () => {
 
             <p className="text-4xl font-extrabold text-orange-600">₹{product.price.toLocaleString('en-IN')}</p>
 
+            <form onSubmit={checkDelivery} className="rounded-2xl border border-orange-100 bg-orange-50/70 p-4">
+              <label htmlFor="delivery-pincode" className="block text-sm font-bold text-gray-800">Check delivery</label>
+              <div className="mt-2 flex gap-2">
+                <input
+                  id="delivery-pincode"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={pincode}
+                  onChange={(event) => { setPincode(event.target.value.replace(/\D/g, '').slice(0, 6)); setPincodeError(''); setDeliveryResult(false) }}
+                  placeholder="6-digit pincode"
+                  aria-invalid={Boolean(pincodeError)}
+                  aria-describedby={pincodeError ? 'pincode-error' : deliveryResult ? 'delivery-result' : undefined}
+                  className="min-w-0 flex-1 rounded-xl border-2 border-orange-100 bg-white px-3 py-2 text-gray-800 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100"
+                />
+                <button type="submit" className="rounded-xl bg-gray-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500">Check</button>
+              </div>
+              {pincodeError && <p id="pincode-error" role="alert" className="mt-2 text-sm font-semibold text-red-700">{pincodeError}</p>}
+              {deliveryResult && <p id="delivery-result" role="status" className="mt-3 text-sm font-semibold text-gray-700">Delivery by <span className="text-orange-700">{formatShopDate(calculateEstimatedDelivery(new Date()))}</span> · <span className="text-green-700">Free delivery</span></p>}
+            </form>
+
             {/* Quantity */}
             <div className="flex flex-wrap items-center gap-4">
               <span className="font-bold text-gray-800">Quantity</span>
@@ -137,15 +197,17 @@ const ProductDetails = () => {
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 onClick={addAndOpenCart}
+                disabled={Boolean(busyAction)}
                 className="rounded-xl border-2 border-orange-500 py-3.5 text-lg font-bold text-orange-600 transition hover:bg-orange-50 active:scale-95"
               >
-                🛒 Add to cart
+                {busyAction === 'cart' ? <Spinner label="Adding…" small /> : '🛒 Add to cart'}
               </button>
               <button
                 onClick={buyNow}
+                disabled={Boolean(busyAction)}
                 className="rounded-xl bg-gradient-to-r from-orange-500 to-red-500 py-3.5 text-lg font-bold text-white shadow-md shadow-orange-200 transition hover:from-orange-600 hover:to-red-600 active:scale-95"
               >
-                Buy now →
+                {busyAction === 'checkout' ? <Spinner label="Preparing…" small /> : 'Buy now →'}
               </button>
             </div>
 

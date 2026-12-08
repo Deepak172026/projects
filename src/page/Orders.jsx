@@ -1,6 +1,10 @@
-import { Link, useLocation } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
+import { TRACKING_STEPS, formatShopDate, getOrderEstimatedDelivery, getTrackingStep } from '../utils/orderDates'
+import SkeletonImage from '../components/SkeletonImage'
 
 const statusStyle = (status = '') => {
   const value = status.toLowerCase()
@@ -11,13 +15,28 @@ const statusStyle = (status = '') => {
 }
 
 const Orders = () => {
-  const { orders } = useCart()
+  const { orders, addItemsToCart, cancelOrder } = useCart()
   const { user } = useAuth()
+  const { showToast } = useToast()
+  const navigate = useNavigate()
+  const [confirmingOrderId, setConfirmingOrderId] = useState(null)
   const location = useLocation()
   const placedOrderId = location.state?.justPlaced
   const accountOrders = user
     ? orders.filter((order) => (order.accountEmail || order.customer.email) === user.email)
     : []
+
+  const buyAgain = (order) => {
+    addItemsToCart(order.items)
+    showToast('Order items added to your cart')
+    navigate('/cart')
+  }
+
+  const confirmCancellation = (order) => {
+    cancelOrder(order.id)
+    showToast(`Order ${order.id} cancelled`)
+    setConfirmingOrderId(null)
+  }
 
   return (
     <main className="min-h-screen bg-orange-50/60">
@@ -93,6 +112,12 @@ const Orders = () => {
         ) : (
           <div className="space-y-6">
             {accountOrders.map((order) => (
+              (() => {
+                const cancelled = String(order.status).toLowerCase() === 'cancelled'
+                const trackingStep = getTrackingStep(order.createdAt)
+                const visibleStatus = cancelled ? 'Cancelled' : TRACKING_STEPS[trackingStep]
+                const estimatedDelivery = getOrderEstimatedDelivery(order)
+                return (
               <article
                 key={order.id}
                 className={`overflow-hidden rounded-3xl border bg-white shadow-sm transition hover:shadow-lg hover:shadow-orange-100 ${
@@ -103,22 +128,60 @@ const Orders = () => {
                 <div className="flex flex-wrap items-start justify-between gap-4 bg-gradient-to-r from-orange-50 to-red-50 px-6 py-5 sm:px-8">
                   <div>
                     <h2 className="text-lg font-extrabold text-gray-900">Order {order.id}</h2>
-                    <p className="mt-1 text-sm text-gray-500">{new Date(order.createdAt).toLocaleString()}</p>
+                    <p className="mt-1 text-sm text-gray-500">Order date: {formatShopDate(new Date(order.createdAt))}</p>
+                    <p className="mt-1 text-sm font-semibold text-orange-700">Estimated delivery: {formatShopDate(estimatedDelivery)}</p>
                   </div>
-                  <span className={`rounded-full px-4 py-1.5 text-sm font-bold ${statusStyle(order.status)}`}>
-                    {order.status}
+                  <span className={`rounded-full px-4 py-1.5 text-sm font-bold ${statusStyle(visibleStatus)}`}>
+                    {visibleStatus}
                   </span>
                 </div>
 
                 <div className="px-6 pb-6 sm:px-8 sm:pb-8">
+                  <div className="mb-5 overflow-x-auto rounded-2xl border border-orange-100 bg-white p-4" role="group" aria-label={`Tracking progress for order ${order.id}`}>
+                    <ol className="grid min-w-[34rem] grid-cols-5" aria-label="Delivery steps">
+                      {TRACKING_STEPS.map((step, index) => {
+                        const complete = !cancelled && index < trackingStep
+                        const current = !cancelled && index === trackingStep
+                        return <li key={step} aria-current={current ? 'step' : undefined} className="relative flex flex-col items-center text-center">
+                          {index > 0 && <span aria-hidden="true" className={`absolute right-1/2 top-3 h-1 w-full ${!cancelled && index <= trackingStep ? 'bg-orange-500' : 'bg-gray-200'}`} />}
+                          <span aria-hidden="true" className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-extrabold ${complete ? 'border-orange-500 bg-orange-500 text-white' : current ? 'border-yellow-400 bg-yellow-300 text-gray-900' : 'border-gray-300 bg-gray-100 text-gray-400'}`}>
+                            {complete ? '✓' : index + 1}
+                          </span>
+                          <span className={`mt-2 max-w-24 text-xs font-semibold ${current ? 'text-gray-900' : complete ? 'text-orange-700' : 'text-gray-400'}`}>{step}</span>
+                        </li>
+                      })}
+                    </ol>
+                  </div>
+                  {!cancelled && trackingStep <= 1 && (
+                    <div className="mb-4">
+                      {confirmingOrderId === order.id ? (
+                        <div role="group" aria-label={`Confirm cancellation of order ${order.id}`} className="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
+                          <p className="flex-1 text-sm font-semibold text-red-800">Cancel this order? This action cannot be undone.</p>
+                          <button type="button" onClick={() => confirmCancellation(order)} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700">Yes, cancel order</button>
+                          <button type="button" onClick={() => setConfirmingOrderId(null)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700 transition hover:bg-gray-50">Keep order</button>
+                        </div>
+                      ) : (
+                        <button type="button" onClick={() => setConfirmingOrderId(order.id)} className="rounded-xl border border-red-200 px-4 py-2 text-sm font-bold text-red-700 transition hover:bg-red-50">Cancel order</button>
+                      )}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => buyAgain(order)}
+                    className="mb-3 rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-5 py-2.5 font-bold text-white shadow-sm transition hover:from-orange-600 hover:to-red-600 active:scale-95"
+                  >
+                    Buy again
+                  </button>
+                  <Link to={`/orders/${order.id}/invoice`} className="mb-3 ml-2 inline-flex rounded-xl border border-orange-200 px-5 py-2.5 font-bold text-orange-700 transition hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500">Print invoice</Link>
                   {/* Items */}
                   <div className="divide-y divide-orange-100">
                     {order.items.map((item) => (
                       <div key={item.id} className="flex items-center gap-4 py-4">
-                        <img
+                        <SkeletonImage
                           src={item.image}
                           alt={item.name}
-                          className="h-20 w-20 rounded-xl border border-orange-100 object-cover"
+                          containerClassName="h-20 w-20 shrink-0 rounded-xl border border-orange-100"
+                          className="h-full w-full object-cover"
                         />
                         <div className="flex-1">
                           <p className="font-bold text-gray-900">{item.name}</p>
@@ -153,6 +216,8 @@ const Orders = () => {
                   </div>
                 </div>
               </article>
+                )
+              })()
             ))}
           </div>
         )}

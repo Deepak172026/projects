@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import banner from '../assets/images/banner.png'
 import ProductCard from '../components/ProductCard'
 import products from '../Data/Products'
+import SkeletonImage from '../components/SkeletonImage'
 
 const features = [
   { icon: '🚚', title: 'Free Delivery', text: 'On all orders above ₹999' },
@@ -33,10 +34,11 @@ const Home = () => {
       {/* Hero banner */}
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="relative overflow-hidden rounded-2xl shadow-lg">
-          <img
+          <SkeletonImage
             src={banner}
             alt="ShopEase shopping offers"
-            className="h-48 w-full object-cover sm:h-72 md:h-[604px]"
+            containerClassName="h-48 w-full sm:h-72 md:h-[604px]"
+            className="h-full w-full object-cover"
           />
           <Link
             to="/products"

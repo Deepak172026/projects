@@ -4,6 +4,7 @@ import CartItem from '../components/CartItem'
 import CouponForm from '../components/CouponForm'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
+import { useAuth } from '../context/AuthContext'
 
 const formatINR = (amount) => new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -14,14 +15,17 @@ const formatINR = (amount) => new Intl.NumberFormat('en-IN', {
 const Cart = () => {
   const { cartItems, subtotal, discount, total, couponCode, applyCoupon, removeCoupon, clearCart } = useCart()
   const { showToast } = useToast()
+  const { user } = useAuth()
   const [couponInput, setCouponInput] = useState('')
   const [couponError, setCouponError] = useState('')
   const handleApplyCoupon = () => {
-    if (applyCoupon(couponInput)) {
+    const result = applyCoupon(couponInput, user?.email)
+    if (result.success) {
       setCouponError('')
-      showToast('SHOP40 applied. You saved 40%!')
+      showToast(`${result.code} applied. You saved 40%!`)
     } else {
-      setCouponError('That code is not valid. Try SHOP40.')
+      setCouponError(result.message)
+      showToast(result.message, 'error')
     }
   }
 
@@ -92,8 +96,8 @@ const Cart = () => {
                 <span className="rounded-full bg-green-100 px-3 py-0.5 text-sm font-bold text-green-700">Free</span>
               </div>
 
-              <CouponForm value={couponInput} onChange={(value) => { setCouponInput(value); setCouponError('') }} onApply={handleApplyCoupon} onRemove={removeCoupon} applied={couponCode === 'SHOP40'} error={couponError} />
-              {discount > 0 && <div className="mt-4 flex justify-between text-green-700"><span>Discount (SHOP40)</span><span className="font-semibold">-{formatINR(discount)}</span></div>}
+              <CouponForm value={couponInput} onChange={(value) => { setCouponInput(value); setCouponError('') }} onApply={handleApplyCoupon} onRemove={removeCoupon} applied={Boolean(couponCode)} code={couponCode} error={couponError} />
+              {discount > 0 && <div className="mt-4 flex justify-between text-green-700"><span>Discount ({couponCode})</span><span className="font-semibold">-{formatINR(discount)}</span></div>}
               <div className="mt-5 flex items-center justify-between rounded-2xl bg-orange-50 px-4 py-4">
                 <span className="text-lg font-bold text-gray-900">Total</span>
                 <span className="text-2xl font-extrabold text-orange-600">{formatINR(total)}</span>

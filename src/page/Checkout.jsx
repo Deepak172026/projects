@@ -4,6 +4,9 @@ import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import CouponForm from '../components/CouponForm'
 import { useToast } from '../context/ToastContext'
+import { Spinner } from '../components/Loading'
+import { calculateEstimatedDelivery, formatShopDate } from '../utils/orderDates'
+import SkeletonImage from '../components/SkeletonImage'
 
 const paymentOptions = [
   { value: 'Cash on delivery', icon: '\u{1F4B5}', hint: 'Pay in cash when your order arrives' },
@@ -31,12 +34,16 @@ const Checkout = () => {
   const [error, setError] = useState('')
   const [couponInput, setCouponInput] = useState('')
   const [couponError, setCouponError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const estimatedDelivery = calculateEstimatedDelivery(new Date())
   const handleApplyCoupon = () => {
-    if (applyCoupon(couponInput)) {
+    const result = applyCoupon(couponInput, user?.email)
+    if (result.success) {
       setCouponError('')
-      showToast('SHOP40 applied. You saved 40%!')
+      showToast(`${result.code} applied. You saved 40%!`)
     } else {
-      setCouponError('That code is not valid. Try SHOP40.')
+      setCouponError(result.message)
+      showToast(result.message, 'error')
     }
   }
   const [form, setForm] = useState(() => {
@@ -48,7 +55,7 @@ const Checkout = () => {
     setError('')
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
   }
-  const submitOrder = (event) => {
+  const submitOrder = async (event) => {
     event.preventDefault()
     const requiredFields = [
       ['firstName', 'Enter your first name.'],
@@ -62,14 +69,18 @@ const Checkout = () => {
     const missingField = requiredFields.find(([name]) => !form[name].trim())
     if (missingField) {
       setError(missingField[1])
+      showToast(missingField[1], 'error')
       document.querySelector(`[name="${missingField[0]}"]`)?.focus()
       return
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       setError('Enter a valid email address.')
+      showToast('Enter a valid email address.', 'error')
       return
     }
 
+    setIsSubmitting(true)
+    await new Promise((resolve) => window.setTimeout(resolve, 650))
     try {
       const order = placeOrder({
         name: `${form.firstName.trim()} ${form.lastName.trim()}`,
@@ -81,11 +92,21 @@ const Checkout = () => {
       }, form.payment, user.email)
       if (!order) {
         setError('Your cart is empty. Add an item before checking out.')
+        showToast('Your cart is empty. Add an item before checking out.', 'error')
         return
       }
+      if (order.error) {
+        setError(order.error)
+        showToast(order.error, 'error')
+        return
+      }
+      showToast('Order placed')
       navigate(`/order-success/${order.id}`)
     } catch {
       setError('We could not save your order. Please try again.')
+      showToast('We could not save your order. Please try again.', 'error')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -262,9 +283,10 @@ const Checkout = () => {
 
             <button
               type="submit"
+              disabled={isSubmitting}
               className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-5 py-4 text-lg font-bold text-white shadow-md shadow-orange-200 transition hover:from-orange-600 hover:to-red-600 active:scale-[.98]"
             >
-              Place order · {formatINR(total)}
+              {isSubmitting ? <Spinner label="Placing your order…" /> : <>Place order · {formatINR(total)}</>}
             </button>
           </form>
 
@@ -276,7 +298,7 @@ const Checkout = () => {
                 <div key={item.id} className="flex items-center gap-3 text-sm">
                   {item.image && (
                     <span className="relative shrink-0">
-                      <img src={item.image} alt="" className="h-14 w-14 rounded-xl border border-orange-100 object-cover" />
+                      <SkeletonImage src={item.image} alt="" containerClassName="h-14 w-14 rounded-xl border border-orange-100" className="h-full w-full object-cover" />
                       <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-xs font-bold text-white">
                         {item.quantity}
                       </span>
@@ -294,11 +316,16 @@ const Checkout = () => {
               <span>Subtotal</span>
               <span className="font-semibold text-gray-900">{formatINR(subtotal)}</span>
             </div>
-            <CouponForm compact value={couponInput} onChange={(value) => { setCouponInput(value); setCouponError('') }} onApply={handleApplyCoupon} onRemove={removeCoupon} applied={couponCode === 'SHOP40'} error={couponError} />
-            {discount > 0 && <div className="mt-4 flex justify-between text-green-700"><span>Discount (SHOP40)</span><span className="font-semibold">-{formatINR(discount)}</span></div>}
+            <CouponForm compact value={couponInput} onChange={(value) => { setCouponInput(value); setCouponError('') }} onApply={handleApplyCoupon} onRemove={removeCoupon} applied={Boolean(couponCode)} code={couponCode} error={couponError} />
+            {discount > 0 && <div className="mt-4 flex justify-between text-green-700"><span>Discount ({couponCode})</span><span className="font-semibold">-{formatINR(discount)}</span></div>}
             <div className="mt-4 flex justify-between border-t border-orange-100 pt-4 text-gray-600">
               <span>Shipping</span>
               <span className="rounded-full bg-green-100 px-3 py-0.5 text-sm font-bold text-green-700">Free</span>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-orange-100 bg-orange-50/70 px-4 py-3" role="status">
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Estimated delivery</p>
+              <p className="mt-1 font-extrabold text-gray-900">{formatShopDate(estimatedDelivery)}</p>
             </div>
 
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-orange-50 px-4 py-4">

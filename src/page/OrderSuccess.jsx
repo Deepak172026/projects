@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
+import { formatShopDate, getOrderEstimatedDelivery } from '../utils/orderDates'
 
 const OrderSuccess = () => {
   const { id } = useParams()
@@ -18,8 +19,8 @@ const OrderSuccess = () => {
     )
   }
 
-  const deliveryDate = new Date(order.createdAt)
-  deliveryDate.setDate(deliveryDate.getDate() + 5)
+  const deliveryDate = getOrderEstimatedDelivery(order)
+  const address = order.customer || {}
 
   return (
     <main className="flex min-h-[70vh] items-center justify-center bg-gradient-to-b from-orange-50 to-white px-4 py-14">
@@ -32,12 +33,18 @@ const OrderSuccess = () => {
         </div>
         <div className="p-7 sm:p-10">
           <div className="grid gap-4 rounded-2xl bg-orange-50 p-5 text-left sm:grid-cols-2">
-            <div><p className="text-xs font-bold uppercase tracking-wider text-gray-500">Order number</p><p className="mt-1 font-extrabold text-gray-900">{order.id}</p></div>
-            <div><p className="text-xs font-bold uppercase tracking-wider text-gray-500">Estimated delivery</p><p className="mt-1 font-extrabold text-gray-900">{deliveryDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+            <div><p className="text-xs font-bold uppercase tracking-wider text-gray-500">Order number</p><p className="mt-1 break-all font-extrabold text-gray-900">{order.id}</p></div>
+            <div><p className="text-xs font-bold uppercase tracking-wider text-gray-500">Estimated delivery</p><p className="mt-1 font-extrabold text-gray-900">{formatShopDate(deliveryDate)}</p></div>
           </div>
-          <p className="mt-5 text-gray-600">Order total: <span className="font-extrabold text-orange-600">₹{order.total.toLocaleString('en-IN')}</span></p>
+          <div className="mt-4 rounded-2xl border border-orange-100 p-5 text-left">
+            <h2 className="font-extrabold text-gray-900">Delivery address</h2>
+            <address className="mt-2 not-italic leading-relaxed text-gray-600">
+              {address.name}<br />{address.address}{address.city ? `, ${address.city}` : ''}{address.postalCode ? ` ${address.postalCode}` : ''}<br />{address.phone}
+            </address>
+          </div>
+          <p className="mt-5 text-gray-600">Order total: <span className="font-extrabold text-orange-600">₹{Number(order.total || 0).toLocaleString('en-IN')}</span></p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link to="/orders" className="rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-6 py-3 font-bold text-white shadow-md">View my orders</Link>
+            <Link to="/orders" state={{ justPlaced: order.id }} className="rounded-xl bg-gradient-to-r from-orange-500 to-red-500 px-6 py-3 font-bold text-white shadow-md">Track order</Link>
             <Link to="/products" className="rounded-xl border-2 border-orange-200 px-6 py-3 font-bold text-orange-700 hover:bg-orange-50">Continue shopping</Link>
           </div>
         </div>

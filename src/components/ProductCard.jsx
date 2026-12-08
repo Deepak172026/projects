@@ -1,13 +1,17 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { useWishlist } from '../context/WishlistContext'
 import { useToast } from '../context/ToastContext'
+import { Spinner } from './Loading'
+import SkeletonImage from './SkeletonImage'
 
 const ProductCard = ({ product }) => {
   const { addToCart } = useCart()
   const { toggleWishlist, isSaved } = useWishlist()
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const [busyAction, setBusyAction] = useState('')
   const saved = isSaved(product.id)
 
   return (
@@ -15,10 +19,11 @@ const ProductCard = ({ product }) => {
       {/* Image */}
       <div className="relative overflow-hidden bg-orange-50">
         <Link to={`/product/${product.id}`} aria-label={`View ${product.name}`}>
-          <img
+          <SkeletonImage
             src={product.image}
             alt={product.name}
-            className="h-56 w-full object-cover transition duration-500 group-hover:scale-110"
+            containerClassName="h-56 w-full"
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
           />
         </Link>
 
@@ -58,20 +63,28 @@ const ProductCard = ({ product }) => {
 
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
-            onClick={() => { addToCart(product); showToast('Added to cart') }}
+            disabled={Boolean(busyAction)}
+            onClick={() => {
+              setBusyAction('cart')
+              window.setTimeout(() => { addToCart(product); showToast('Added to cart'); setBusyAction('') }, 400)
+            }}
             className="rounded-xl border-2 border-orange-500 py-2.5 font-bold text-orange-600 transition hover:bg-orange-50 active:scale-95"
           >
-            Add to cart
+            {busyAction === 'cart' ? <Spinner label="Adding…" small /> : 'Add to cart'}
           </button>
           <button
             onClick={() => {
-              addToCart(product)
-              showToast('Added to cart')
-              navigate('/checkout')
+              setBusyAction('checkout')
+              window.setTimeout(() => {
+                addToCart(product)
+                showToast('Added to cart')
+                navigate('/checkout')
+              }, 400)
             }}
+            disabled={Boolean(busyAction)}
             className="rounded-xl bg-gradient-to-r from-orange-500 to-red-500 py-2.5 font-bold text-white shadow-sm transition hover:from-orange-600 hover:to-red-600 active:scale-95"
           >
-            Buy now
+            {busyAction === 'checkout' ? <Spinner label="Preparing…" small /> : 'Buy now'}
           </button>
         </div>
 

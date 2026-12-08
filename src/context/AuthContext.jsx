@@ -88,7 +88,17 @@ export const AuthProvider = ({ children }) => {
     return { success: true }
   }
 
-  const value = useMemo(() => ({ user, register, login, logout, updateProfile, changePassword }), [user])
+  const resetPassword = async (email, newPassword) => {
+    const normalizedEmail = email.trim().toLowerCase()
+    const users = readUsers()
+    const account = users.find((item) => item.email === normalizedEmail)
+    if (!account) return { success: false, message: 'We could not reset that account. Check the email and try again.' }
+    account.passwordHash = await hashPassword(newPassword)
+    localStorage.setItem(USERS_KEY, JSON.stringify(users))
+    return { success: true }
+  }
+
+  const value = useMemo(() => ({ user, register, login, logout, updateProfile, changePassword, resetPassword }), [user])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

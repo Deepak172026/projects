@@ -1,0 +1,46 @@
+.skeleton-shimmer { position: relative; overflow: hidden; background: #ffedd5; }
+.skeleton-shimmer::after {
+  position: absolute; inset: 0; content: ""; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%), transparent);
+  animation: skeleton-shimmer 1.35s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer { to { transform: translateX(100%); } }
+.loading-spinner {
+  display: inline-block; width: 1.15rem; height: 1.15rem; flex: none;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: spinner-rotate 700ms linear infinite;
+}
+.loading-spinner--small { width: 1rem; height: 1rem; }
+@keyframes spinner-rotate { to { transform: rotate(360deg); } }
+.route-transition { animation: route-enter 260ms ease-out both; }
+@keyframes route-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after, .loading-spinner { animation: none; }
+  .route-transition { animation: none; }
+}
+
+@media print {
+  .route-transition { position: static !important; transform: none !important; animation: none !important; }
+  body * { visibility: hidden !important; }
+  .invoice-page, .invoice-page * { visibility: visible !important; }
+  .invoice-page {
+    position: absolute !important;
+    inset: 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+  .invoice-page > article {
+    max-width: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .no-print { display: none !important; }
+}
